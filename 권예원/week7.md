@@ -290,31 +290,9 @@ item = menu.choose("아메리카노")
 
 ---
 
-## 관련 자료
-
-### 오픈소스 코드로 보는 명세 관점과 구현 관점
-
-| 명세 (인터페이스) | 구현 | 보면 좋은 점 |
-| --- | --- | --- |
-| Go [`io.Reader`](https://github.com/golang/go/blob/master/src/io/io.go) | [`strings.Reader`](https://github.com/golang/go/blob/master/src/strings/reader.go), [`bufio.Reader`](https://github.com/golang/go/blob/master/src/bufio/bufio.go), `os.File` 등 | `Read(p []byte)` 메서드 하나만 공개. 메시지 하나로 역할을 정의하는 최소 인터페이스 |
-| Spring [`PlatformTransactionManager`](https://github.com/spring-projects/spring-framework/blob/main/spring-tx/src/main/java/org/springframework/transaction/PlatformTransactionManager.java) | [`DataSourceTransactionManager`](https://github.com/spring-projects/spring-framework/blob/main/spring-jdbc/src/main/java/org/springframework/jdbc/datasource/DataSourceTransactionManager.java), [`JpaTransactionManager`](https://github.com/spring-projects/spring-framework/blob/main/spring-orm/src/main/java/org/springframework/orm/jpa/JpaTransactionManager.java) | `getTransaction` / `commit` / `rollback`만 공개. JDBC에서 JPA로 바꿔도 `@Transactional` 코드는 그대로 |
-| Java [`java.util.List`](https://github.com/openjdk/jdk/blob/master/src/java.base/share/classes/java/util/List.java) | `ArrayList`, `LinkedList` | 같은 메시지에 다른 내부 구조. 변수 타입은 `List`로 선언하는 관례 |
-| JDBC [`java.sql.Connection`](https://github.com/openjdk/jdk/blob/master/src/java.sql/share/classes/java/sql/Connection.java) | 각 DB 벤더의 드라이버 | 명세는 JDK에, 구현은 MySQL·PostgreSQL 드라이버에. 명세와 구현이 아예 다른 프로젝트에 있음 |
-| SLF4J [`Logger`](https://github.com/qos-ch/slf4j/blob/master/slf4j-api/src/main/java/org/slf4j/Logger.java) | Logback, Log4j 2 바인딩 | 애플리케이션은 API에만 의존, 구현은 실행 시점에 교체 |
-| Python [`collections.abc`](https://github.com/python/cpython/blob/main/Lib/_collections_abc.py) | `list`, `dict`, 직접 만든 컬렉션 | `Sequence`, `Mapping` 같은 행동 묶음으로 타입을 정의 (3장 Protocol과 연결) |
-
-### 함께 읽어볼 글
-
-- Martin Fowler, [UML Distilled](https://martinfowler.com/books/uml.html): 개념/명세/구현 세 관점의 출처
-- Martin Fowler, [UbiquitousLanguage](https://martinfowler.com/bliki/UbiquitousLanguage.html): 도메인 용어를 코드에 그대로 쓰는 이유 (「도메인 개념을 참조하는 이유」와 연결)
-- Martin Fowler, [AnemicDomainModel](https://martinfowler.com/bliki/AnemicDomainModel.html): 도메인 객체가 데이터만 갖고 행동은 서비스에 몰리는 안티패턴 (상태보다 행동, 2장과 연결)
-- Martin Fowler, [TellDontAsk](https://martinfowler.com/bliki/TellDontAsk.html): 데이터를 꺼내 묻지 말고 객체에게 시켜라 (5장 「묻지 말고 시켜라」와 연결)
-
-## 깊게 보기: Unity EventSystem
+## Unity EventSystem
 
 버튼 클릭이 처리되는 과정을 [uGUI 소스](https://github.com/Unity-Technologies/uGUI)로 따라가 봤다.
-
-<sub>uGUI 코드는 GitHub 소스에서 가져왔고, 한글 주석은 내가 붙였다.</sub>
 
 ### 명세: 메서드 하나짜리 인터페이스
 
@@ -380,8 +358,6 @@ public class Button : Selectable, IPointerClickHandler, ISubmitHandler
 }
 ```
 
-직접 만든 스크립트 <sub>(실행해 보지 않은 예시)</sub>
-
 ```csharp
 // 인터페이스만 구현하면 EventSystem 코드 수정 없이 클릭을 받음
 public class MenuSlot : MonoBehaviour, IPointerClickHandler
@@ -404,19 +380,5 @@ public class MenuSlot : MonoBehaviour, IPointerClickHandler
 | 개념 | 화면의 무언가를 누르면 그것이 반응한다 |
 | 명세 | `IPointerClickHandler.OnPointerClick` |
 | 구현 | `Button`: onClick 실행 / `Toggle`: 상태 전환 / `MenuSlot`: 로그 출력 |
-
-### 커피 전문점과 비교
-
-| 커피 전문점 | Unity |
-| --- | --- |
-| 손님 | `ExecuteEvents` |
-| 커피를 제조하라 | `OnPointerClick` |
-| 바리스타 | `Button`, `Toggle`, `MenuSlot` |
-
-### 같은 구조의 다른 사례
-
-- `IDamageable`: `if (hit.TryGetComponent(out IDamageable target)) target.TakeDamage(10);` → 적, 상자, 플레이어가 각자 처리
-- `ISerializationCallbackReceiver`: 직렬화 전후로 `Dictionary` ↔ 리스트 두 개 변환
-- `IDragHandler`, `IDropHandler`: 인벤토리 드래그 앤 드롭
 
 > 👀 보내는 쪽은 메시지만 알고, 받는 쪽이 어떻게 처리할지는 각자 정한다
