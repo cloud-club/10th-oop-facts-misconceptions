@@ -1,0 +1,733 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>부록 A 추상화 기법</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&family=Noto+Serif+KR:wght@500;700&family=JetBrains+Mono:wght@400&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#FAF8F4; --paper:#FFFFFF; --ink:#1E2430; --ink2:#4A5262; --muted:#7A8190;
+  --rule:#E4DFD5; --accent:#2D5B8A; --accent-soft:#EEF3F8; --warm:#9A4A1E; --warm-soft:#FBF3EC;
+  --code:#F4F2EE; --side:#F3F0EA;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#16181D; --paper:#1D2026; --ink:#E7E9EE; --ink2:#B7BCC7; --muted:#8A909C;
+    --rule:#30343C; --accent:#8DB4DE; --accent-soft:#1F2833; --warm:#E3A27A; --warm-soft:#2A221D;
+    --code:#23262D; --side:#1A1D22;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#16181D; --paper:#1D2026; --ink:#E7E9EE; --ink2:#B7BCC7; --muted:#8A909C;
+  --rule:#30343C; --accent:#8DB4DE; --accent-soft:#1F2833; --warm:#E3A27A; --warm-soft:#2A221D;
+  --code:#23262D; --side:#1A1D22;
+}
+*{box-sizing:border-box}
+html{font-size:var(--fs,17px)}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:'Noto Sans KR',system-ui,sans-serif;line-height:1.68;word-break:keep-all;overflow-wrap:break-word}
+.layout{display:grid;grid-template-columns:300px minmax(0,1fr);min-height:100vh}
+nav.toc{position:sticky;top:0;height:100vh;overflow:auto;background:var(--side);border-right:1px solid var(--rule);padding:28px 22px 40px;font-size:.86rem}
+.toc .book-title{font-family:'Noto Serif KR',serif;font-weight:700;font-size:1.05rem;line-height:1.4;margin:0 0 4px}
+.toc .book-sub{color:var(--muted);font-size:.78rem;margin:0 0 22px}
+.toc h4{font-size:.72rem;letter-spacing:.08em;color:var(--muted);font-weight:700;margin:22px 0 6px;text-transform:uppercase}
+.toc h4 small{display:block;font-weight:400;letter-spacing:0;text-transform:none;margin-top:2px}
+.toc ul{list-style:none;margin:0;padding:0}
+.toc li a,.toc li span{display:block;padding:4px 8px;border-radius:6px;color:var(--ink2);text-decoration:none;line-height:1.45}
+.toc li.t2>a,.toc li.t2>span{font-weight:700;color:var(--ink);margin-top:6px}
+.toc li.t3 a{padding-left:18px;font-size:.82rem}
+.toc li a:hover{background:var(--accent-soft)}
+.toc li.grp{position:relative}.toc li.grp>a{padding-left:24px}.toc .tg{position:absolute;left:0;top:6px;width:22px;height:22px;border:0;background:none;color:var(--muted);cursor:pointer;font-size:.8rem;transition:transform .15s}.toc .tg[aria-expanded=true]{transform:rotate(90deg)}.toc ul.sub{margin:2px 0 6px}
+.toc li a.on{background:var(--accent-soft);color:var(--accent);font-weight:700}
+main{padding:0 24px}
+.topbar{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:blur(6px);border-bottom:1px solid var(--rule);display:flex;align-items:center;gap:10px;padding:10px 0;max-width:760px;margin:0 auto}
+.topbar .where{flex:1;font-size:.8rem;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.btn{font:inherit;font-size:.8rem;border:1px solid var(--rule);background:var(--paper);color:var(--ink2);border-radius:6px;padding:4px 10px;cursor:pointer}
+.btn:hover{border-color:var(--accent);color:var(--accent)}
+#menu{display:none}
+.progress{height:3px;background:var(--rule);max-width:760px;margin:0 auto}
+.progress i{display:block;height:100%;background:var(--accent);width:0;transition:width .2s}
+article.page{max-width:760px;margin:0 auto;padding:36px 0 24px}
+/* type hierarchy */
+.crumb{font-size:.78rem;font-weight:700;letter-spacing:.06em;color:var(--accent);margin-bottom:6px}
+h2{font-family:'Noto Serif KR',serif;font-size:2rem;line-height:1.3;margin:0 0 20px;font-weight:700}
+h3{font-family:'Noto Serif KR',serif;font-size:1.5rem;line-height:1.35;margin:28px 0 14px;font-weight:700}
+h2+h3{margin-top:8px;font-size:1.3rem;color:var(--ink2)}
+.crumb+h3{margin-top:0;font-size:1.75rem;color:var(--ink)}
+h4.label{font-size:.95rem;font-weight:700;color:var(--ink);margin:30px 0 10px}
+h4.label.supp{font-size:.82rem;color:var(--muted);letter-spacing:.04em;margin-top:36px;padding-top:16px;border-top:1px solid var(--rule)}
+details.answer p.answer-lead{font-weight:700}
+pre+p+ol,pre+ol{font-size:.95rem;color:var(--ink2)}
+ol li{margin:.4em 0}
+p{margin:0 0 .95em}
+strong{font-weight:700}
+a{color:var(--accent)}
+/* calm emphasis */
+mark{background:none;color:inherit;box-shadow:inset 0 -.42em 0 var(--accent-soft)}
+.tag{display:inline-block;font-size:.72rem;font-weight:700;letter-spacing:.04em;color:var(--accent);border:1px solid currentColor;border-radius:4px;padding:0 6px;margin-right:8px;vertical-align:2px}
+p.gist{border-left:3px solid var(--accent);padding:2px 0 2px 14px;margin:6px 0 22px;color:var(--ink);font-weight:500}
+p.oneline{background:var(--accent-soft);border-radius:8px;padding:12px 16px;margin:26px 0}
+p.runin strong:first-child{color:var(--ink)}
+blockquote{margin:18px 0;padding:2px 0 2px 16px;border-left:2px solid var(--rule);color:var(--ink2)}
+blockquote p:last-child{margin-bottom:0}
+blockquote.keyline{border:none;background:var(--warm-soft);border-radius:10px;padding:16px 20px;color:var(--ink);font-family:'Noto Serif KR',serif;font-size:1.08rem}
+blockquote.context{font-size:.94rem}
+p.discuss-head{margin-top:30px;font-size:.82rem;color:var(--muted);letter-spacing:.04em}
+p.discuss-head strong{color:var(--muted)}
+p.q{font-weight:700;margin:14px 0 6px}
+details.answer{margin:0 0 16px;border-left:2px solid var(--rule);padding-left:14px}
+details.answer summary{cursor:pointer;font-size:.82rem;color:var(--accent);list-style:none}
+details.answer summary::-webkit-details-marker{display:none}
+details.answer summary::before{content:'+ '}
+details.answer[open] summary::before{content:'− '}
+details.answer p{margin-top:6px}
+p.sources{font-size:.82rem;color:var(--muted)}
+ul,ol{padding-left:1.3em;margin:0 0 1em}
+li{margin:.25em 0}
+ul.tasks{list-style:none;padding:0}
+li.task label{display:flex;gap:10px;align-items:flex-start;cursor:pointer}
+li.task input{margin-top:.45em;accent-color:var(--accent)}
+figure{margin:24px 0;text-align:center}
+figure img{max-width:100%;height:auto;border:1px solid var(--rule);border-radius:10px;background:#fff}
+figure.diagram img{border:none;max-height:460px;max-width:min(100%,680px)}
+figcaption,.figcap-note{font-size:.8rem;color:var(--muted);margin-top:8px;text-align:center}
+.tablewrap{overflow-x:auto;margin:16px 0 20px}
+table{border-collapse:collapse;width:100%;font-size:.9rem}
+th,td{border-bottom:1px solid var(--rule);padding:8px 10px;text-align:left;vertical-align:top}
+th{font-weight:700;color:var(--ink2);font-size:.8rem}
+code{font-family:'JetBrains Mono',monospace;font-size:.86em;background:var(--code);padding:1px 5px;border-radius:4px}
+pre{background:var(--code);border-radius:8px;padding:14px 16px;overflow-x:auto;line-height:1.5;font-size:.85rem}
+pre code{background:none;padding:0}
+.pager{max-width:760px;margin:12px auto 56px;display:grid;grid-template-columns:1fr auto 1fr;gap:12px;align-items:stretch;border-top:1px solid var(--rule);padding-top:20px}
+.pager button{font:inherit;text-align:left;background:var(--paper);border:1px solid var(--rule);border-radius:10px;padding:12px 14px;cursor:pointer;color:var(--ink)}
+.pager button:hover{border-color:var(--accent)}
+.pager button[disabled]{visibility:hidden}
+.pager .next{text-align:right}
+.pager small{display:block;font-size:.72rem;color:var(--muted)}
+.pager span{font-size:.88rem;font-weight:500}
+.pager .count{align-self:center;font-size:.8rem;color:var(--muted)}
+@media (max-width:900px){
+  .layout{grid-template-columns:minmax(0,1fr)}
+  .topbar .btn#theme{display:none}
+  nav.toc{position:fixed;inset:0 25% 0 0;z-index:20;transform:translateX(-100%);transition:transform .2s;box-shadow:0 0 40px rgba(0,0,0,.2)}
+  nav.toc.open{transform:none}
+  #menu{display:inline-block}
+  main{padding:0 16px}
+  h2{font-size:1.6rem}.crumb+h3{font-size:1.45rem}
+  .pager{grid-template-columns:1fr 1fr}.pager .count{display:none}
+}
+
+/* 발표 모드 */
+.pres-hud{display:none}
+body.present{overflow:hidden}
+body.present .layout,body.present .topbar,body.present .progress{display:none!important}
+#deck{display:none;position:fixed;inset:0;background:#23262c;z-index:25}
+body.present #deck{display:block}
+.stage{position:absolute;left:0;top:0;width:1600px;height:900px;transform-origin:0 0;background:#FAF8F4;color:#1E2430;box-shadow:0 20px 60px rgba(0,0,0,.35);overflow:hidden;font-family:'Noto Sans KR',sans-serif;line-height:1.5}
+.stage::before{content:"";position:absolute;left:0;top:0;bottom:0;width:14px;background:#2D5B8A}
+.slide{position:absolute;inset:0}
+.s{position:absolute;inset:0;padding:78px 110px 70px 124px;display:flex;flex-direction:column}
+.s-kicker{font-size:22px;font-weight:700;color:#A0522D;letter-spacing:.02em;margin-bottom:10px}
+.s h1{font-family:'Noto Serif KR',serif;font-size:118px;line-height:1.1;margin:0 0 36px;color:#1E2430}
+.s h2{font-family:'Noto Serif KR',serif;font-size:50px;line-height:1.25;margin:0 0 26px;color:#1E2430}
+.s code{font-family:'JetBrains Mono',monospace;background:#EEF3F8;padding:2px 8px;border-radius:6px;font-size:.9em}
+.cover{justify-content:center}
+.cover .s-q{font-size:40px;color:#2D5B8A;margin:0 0 80px;font-weight:500}
+.s-by{font-size:22px;color:#7A8190}
+.statement{justify-content:center}
+.s-big{font-family:'Noto Serif KR',serif;font-size:62px;line-height:1.4;margin:10px 0 34px;font-weight:700}
+.s-big em{font-style:normal;color:#2D5B8A;border-bottom:5px solid #9DB8D6}
+.s-sub{font-size:34px;color:#4A5262;margin:0}.s-sub b{color:#A0522D}
+.s-fig{flex:1;min-height:0;display:flex;align-items:center;justify-content:center}
+.s-fig img{max-width:100%;max-height:100%;object-fit:contain}
+.s-take{margin:18px 0 0;font-size:27px;line-height:1.5;color:#1E2430;padding:16px 24px;background:#fff;border-left:6px solid #A0522D;border-radius:4px}
+.s-cols{flex:1;display:grid;grid-template-columns:1fr 1fr;gap:36px;min-height:0}
+.s-col{display:flex;flex-direction:column}
+.s-label{font-size:24px;font-weight:700;margin-bottom:12px}
+.bad .s-label{color:#B23A3A}.good .s-label{color:#2F7A55}
+.s-code{margin:0;flex:1;font-family:'JetBrains Mono',monospace;font-size:24px;line-height:1.55;background:#fff;border:1.5px solid #D9D3C7;border-radius:12px;padding:26px 30px;white-space:pre;overflow:hidden;color:#1E2430}
+.bad .s-code{border-color:#B23A3A;background:#FDF6F6}.good .s-code{border-color:#2F7A55;background:#F5FBF7}
+.split{flex-direction:row;gap:56px;align-items:stretch}
+.img-right .s-left{flex:0 0 500px}.img-right .s-right img{width:100%}
+.s-left{flex:0 0 560px;display:flex;flex-direction:column;justify-content:center}
+.s-right{flex:1;min-width:0;display:flex;flex-direction:column;justify-content:center}
+.split .s-code{flex:0 0 auto;font-size:21px;padding:24px 26px}
+.s-list{margin:0 0 30px;padding:0;list-style:none}
+.s-list li{font-size:29px;line-height:1.45;padding:12px 0 12px 30px;position:relative;border-bottom:1px solid #E4DFD5}
+.s-list li::before{content:"";position:absolute;left:4px;top:28px;width:12px;height:12px;border-radius:50%;background:#2D5B8A}
+.s-list b{color:#2D5B8A;margin-right:8px}
+.s-ask{font-size:27px;font-weight:700;color:#A0522D;margin:0;line-height:1.45}
+.s-note{font-size:21px;color:#7A8190;margin-top:16px}
+.s-grid{flex:1;display:grid;gap:26px;min-height:0;align-content:center}
+.g2{grid-template-columns:1fr 1fr}.g4{grid-template-columns:1fr 1fr}
+.s-card{background:#fff;border:1.5px solid #D9D3C7;border-radius:14px;padding:30px 34px;position:relative}
+.s-card span{position:absolute;right:28px;top:20px;font-family:'Noto Serif KR',serif;font-size:44px;color:#9DB8D6;font-weight:700}
+.s-card b{display:block;font-size:31px;margin-bottom:10px;color:#1E2430}
+.s-card p{margin:0;font-size:24px;color:#4A5262;line-height:1.5}
+.s-qs{margin:20px 0 70px;padding-left:50px}
+.s-qs li{font-size:42px;line-height:1.5;margin-bottom:26px;font-family:'Noto Serif KR',serif;font-weight:700}
+.s-num{position:absolute;right:44px;bottom:28px;font-size:18px;color:#7A8190}
+.pres-hud{display:none}
+body.present .pres-hud{opacity:.35;transition:opacity .2s;display:flex;position:fixed;right:16px;bottom:14px;gap:8px;align-items:center;z-index:30;font-size:13px;color:#C9CDD5;background:rgba(20,22,26,.85);border:1px solid #3A3F48;border-radius:999px;padding:6px 8px 6px 14px}
+body.present .pres-hud:hover{opacity:1}
+body.present .pres-hud button{font:inherit;background:transparent;border:1px solid #4A505A;border-radius:999px;padding:3px 10px;color:#E7E9EE;cursor:pointer}
+.pres-bar{display:none} body.present .pres-bar{display:block;position:fixed;left:0;top:0;height:4px;background:#8DB4DE;z-index:30}
+.notes{display:none}
+body.present.notes-on .notes{display:block;position:fixed;left:0;right:0;bottom:0;height:34vh;overflow:auto;z-index:29;background:var(--paper);color:var(--ink);border-top:2px solid var(--accent);padding:14px 32px 60px;font-size:16px;line-height:1.7}
+body.present.notes-on .pres-hud{top:12px;bottom:auto}
+.notes-head{font-weight:700;color:var(--accent);margin-bottom:6px;font-size:14px}
+.notes-body p{margin:0 0 8px}.notes-body ul{margin:0 0 8px;padding-left:20px}
+.notes-body b{color:var(--warm)}
+</style>
+</head>
+<body>
+<div class="layout">
+<nav class="toc" id="toc">
+  <p class="book-title">객체지향의 사실과 오해<br>부록 A 추상화 기법</p>
+  <p class="book-sub">cloud-club 10기 스터디 · 이정인</p>
+  <h4>시작하며</h4>
+  <ul><li class="t2"><a href="#summary" data-go="summary">한눈에 보기</a></li>
+<li class="t2"><a href="#intro" data-go="intro">개요</a></li></ul>
+  <h4>읽은 내용<small>책의 절 순서</small></h4>
+  <ul><li class="t2"><a href="#pA-1" data-go="pA-1">A.1 분류와 인스턴스화</a></li>
+<li class="t2"><a href="#pA-2" data-go="pA-2">A.2 일반화와 특수화</a></li>
+<li class="t2"><a href="#pA-3" data-go="pA-3">A.3 집합과 분해</a></li></ul>
+  <h4>정리</h4>
+  <ul><li class="t2"><a href="#review" data-go="review">정리</a></li></ul>
+  <h4>더 나아가기<small>찾아본 것 · 이야기할 것</small></h4>
+  <ul><li class="t2 grp"><button class="tg" aria-expanded="false" aria-label="펼치기">▸</button><a href="#more" data-go="more">더 찾아본 것</a><ul class="sub" hidden>
+<li class="t3"><a href="#more-1" data-go="more-1">1. 상속 대신 조합</a></li>
+<li class="t3"><a href="#more-2" data-go="more-2">2. 행동까지 바뀌는 분류: 상태 패턴과 역할 객체</a></li>
+<li class="t3"><a href="#more-3" data-go="more-3">3. 서브타입 종류가 정해져 있을 때: sealed</a></li>
+<li class="t3"><a href="#more-4" data-go="more-4">4. LLM에게 분류를 맡길 때</a></li>
+</ul></li>
+<li class="t2"><a href="#talk" data-go="talk">스터디 토론 주제</a></li></ul>
+</nav>
+<main>
+  <div class="topbar">
+    <button class="btn" id="menu" aria-label="목차">목차</button>
+    <div class="where" id="where"></div>
+    <button class="btn" id="fsDown" aria-label="글자 작게">가-</button>
+    <button class="btn" id="fsUp" aria-label="글자 크게">가+</button>
+    <button class="btn" id="theme" aria-label="테마">테마</button>
+    <button class="btn" id="present" aria-label="발표 모드">발표</button>
+  </div>
+  <div class="progress"><i id="bar"></i></div>
+  <article class="page" id="summary" data-index="0" hidden><blockquote>
+<p>『객체지향의 사실과 오해』 부록 A 학습 기록</p>
+</blockquote><h2>한눈에 보기</h2><blockquote class="keyline">
+<p class="runin"><strong>부록 A에서 꼭 기억할 한 문장</strong> 추상화는 객체와 타입, 타입과 타입, 부분과 전체를 오가는 세 쌍의 기법이고, 어느 쪽이든 기준은 데이터가 아니라 행동이다.</p>
+</blockquote><p>3장에서 추상화가 '무엇인지'를 다뤘다면, 부록 A는 추상화를 '어떻게 하는지'를 기법 단위로 정리한다. 책에서 써 온 역할, 타입, 도메인 모델, 포함 관계가 모두 이 기법 중 하나다.</p><p>이번 주 핵심은 세 가지다.</p><ul>
+<li>바뀌는 분류(등급, 상태)는 클래스로 나누지 않는다 (A.1)</li>
+<li><code>extends</code>를 썼다고 서브타입이 되는 건 아니다 (A.2)</li>
+<li>합성과 연관은 "전체가 삭제되면 부분도 삭제되는가"로 구분한다 (A.3)</li>
+</ul><h3>이번 주 목표</h3><ul class="tasks">
+<li class="task"><label><input data-goal="0" id="goal-0" type="checkbox"/><span>추상화의 세 쌍이 각각 무엇과 무엇을 오가는지 예를 들어 말할 수 있다</span></label></li>
+<li class="task"><label><input data-goal="1" id="goal-1" type="checkbox"/><span>바뀌는 분류를 클래스로 나누면 왜 문제가 되는지 설명할 수 있다</span></label></li>
+<li class="task"><label><input data-goal="2" id="goal-2" type="checkbox"/><span>상속을 쓰기 전에 무엇을 확인해야 하는지 말할 수 있다</span></label></li>
+<li class="task"><label><input data-goal="3" id="goal-3" type="checkbox"/><span>합성과 연관을 구분하고, 코드에서 어떻게 다른지 말할 수 있다</span></label></li>
+</ul></article>
+<article class="page" id="intro" data-index="1" hidden><h2>개요</h2><p>부록 A는 분량은 짧지만 용어가 많다(심볼, 내연, 외연, 100% 규칙, is-a 규칙). 그래서 용어마다 7장의 커피 전문점 예제로 바꿔서 정리했다.</p><p>저자는 추상화를 세 쌍으로 나눈다. 각 쌍은 같은 축을 반대 방향으로 오간다.</p><div class="tablewrap"><table>
+<thead>
+<tr>
+<th>기법</th>
+<th>오가는 것</th>
+<th>커피 전문점 예시</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>분류 / 인스턴스화</td>
+<td>객체 ↔ 타입</td>
+<td>아메리카노 한 잔을 '커피'로 본다 / '커피' 정의대로 한 잔을 만든다</td>
+</tr>
+<tr>
+<td>일반화 / 특수화</td>
+<td>타입 ↔ 타입</td>
+<td>커피와 차를 '음료'로 묶는다 / '음료'를 커피와 차로 나눈다</td>
+</tr>
+<tr>
+<td>집합 / 분해</td>
+<td>부분 ↔ 전체</td>
+<td>메뉴 항목을 모아 '메뉴판'으로 본다 / 메뉴판을 메뉴 항목으로 나눈다</td>
+</tr>
+</tbody>
+</table></div><figure class="fig concept"><img alt="추상화의 세 쌍. 분류와 인스턴스화는 객체와 타입을, 일반화와 특수화는 타입과 타입을, 집합과 분해는 부분과 전체를 오간다" loading="lazy" src="../../images/week8/01-three-pairs.png"/><figcaption>추상화의 세 쌍. 분류와 인스턴스화는 객체와 타입을, 일반화와 특수화는 타입과 타입을, 집합과 분해는 부분과 전체를 오간다</figcaption></figure><p>책의 앞 장과 연결하면 이렇다.</p><ul>
+<li>1장, 4장의 <strong>역할</strong> = 여러 객체를 일반화한 것</li>
+<li>3장의 <strong>타입</strong> = 분류의 결과</li>
+<li>7장의 <strong>포함 관계</strong> = 집합</li>
+</ul></article>
+<article class="page" id="pA-1" data-index="2" hidden><h2>A.1 분류와 인스턴스화</h2><h3>핵심</h3><ul>
+<li>공통점이 있는 객체를 묶는 기준이 <strong>타입</strong>이다.</li>
+<li>타입은 세 가지로 정의한다.<ul>
+<li><strong>심볼</strong>: 이름. 코드에서는 클래스 이름</li>
+<li><strong>내연</strong>: 정의. 코드에서는 공용 메서드와 필드</li>
+<li><strong>외연</strong>: 그 타입에 속하는 객체 전체</li>
+</ul>
+</li>
+<li>객체가 타입에 속하는 방식은 두 기준으로 나뉜다.<ul>
+<li>단일 분류(타입 하나) / 다중 분류(타입 여러 개)</li>
+<li>정적 분류(타입이 안 바뀜) / 동적 분류(타입이 바뀜)</li>
+</ul>
+</li>
+<li>저자는 <strong>단일·정적 분류</strong>에 가깝게 모델을 설계하라고 권한다. 대부분의 언어가 이것만 직접 지원하기 때문이다.</li>
+<li>클래스는 타입을 구현하는 수단이지만, 둘이 일대일은 아니다. 한 타입을 여러 클래스가 구현할 수 있다.</li>
+</ul><figure class="fig concept"><img alt="단일·다중, 정적·동적 분류의 네 조합. 대부분의 객체지향 언어는 단일·정적 분류만 직접 지원한다" loading="lazy" src="../../images/week8/02-classification-grid.png"/><figcaption>단일·다중, 정적·동적 분류의 네 조합. 대부분의 객체지향 언어는 단일·정적 분류만 직접 지원한다</figcaption></figure><h3>예시</h3><p>현실의 분류는 대부분 다중·동적이다.</p><ul>
+<li>아르바이트생이 정직원이 된다 → 동적 분류</li>
+<li>바리스타가 퇴근 후 손님이 된다 → 다중 분류</li>
+</ul><p>그런데 Java에서는 객체를 만든 뒤 클래스를 바꿀 수 없다. 모델과 코드가 어긋나는 지점이다.</p><h3>코드로 보기</h3><p>바뀌는 분류를 클래스로 나누면 문제가 생긴다.</p><pre><code class="language-java">// ① 분류를 클래스로 나눈 경우
+class PartTimer extends Employee { ... }    // 정직원이 되면 객체를 새로 만들어야 한다
+
+// ② 바뀌는 부분을 필드로 뗀 경우
+class Employee {
+    private EmploymentType type;             // PART_TIME, FULL_TIME
+    void promote() { type = EmploymentType.FULL_TIME; }   // 객체는 그대로, 값만 바뀐다
+}
+</code></pre><ol>
+<li>①은 정직원이 되는 순간 <code>PartTimer</code> 객체를 버리고 새로 만들어야 한다. 이 객체를 참조하던 곳도 모두 바꿔야 한다.</li>
+<li>②는 <code>Employee</code>는 단일·정적 분류로 유지하고, 바뀌는 고용 형태만 필드로 옮겼다.</li>
+</ol><h3>실무 포인트</h3><p>"단일·정적으로 설계하라"는 현실을 무시하라는 뜻이 아니다. <strong>바뀌는 부분을 클래스 밖(필드나 별도 객체)으로 빼라</strong>는 뜻이다. 회원 등급, 주문 상태, 고용 형태가 대표적이다.</p></article>
+<article class="page" id="pA-2" data-index="3" hidden><h2>A.2 일반화와 특수화</h2><h3>핵심</h3><ul>
+<li><strong>일반화</strong>: 공통점을 모아 상위 타입(슈퍼타입)을 만든다.</li>
+<li><strong>특수화</strong>: 차이를 기준으로 하위 타입(서브타입)을 만든다.</li>
+<li>서브타입이 되려면 두 규칙을 지켜야 한다.<ul>
+<li><strong>100% 규칙</strong>: 슈퍼타입의 정의(속성, 관계, 행동)를 전부 따른다.</li>
+<li><strong>is-a 규칙</strong>: 서브타입의 모든 객체가 슈퍼타입에도 속한다.</li>
+</ul>
+</li>
+<li>상속은 목적에 따라 두 가지로 나뉜다.<ul>
+<li><strong>서브타이핑</strong>(인터페이스 상속): 슈퍼클래스 자리에 넣어도 똑같이 동작한다. 목적은 유연성.</li>
+<li><strong>서브클래싱</strong>(구현 상속): 코드만 재사용한다. 슈퍼클래스 자리에 넣으면 동작이 달라진다.</li>
+</ul>
+</li>
+<li>서브타입은 서브타이핑으로만 만든다.</li>
+</ul><figure class="fig concept"><img alt="100% 규칙은 서브타입이 슈퍼타입의 정의를 모두 따를 것을, is-a 규칙은 서브타입의 모든 인스턴스가 슈퍼타입에도 속할 것을 요구한다" loading="lazy" src="../../images/week8/03-subtype-rules.png"/><figcaption>100% 규칙은 서브타입이 슈퍼타입의 정의를 모두 따를 것을, is-a 규칙은 서브타입의 모든 인스턴스가 슈퍼타입에도 속할 것을 요구한다</figcaption></figure><h3>예시</h3><ul>
+<li>라테는 커피가 하는 일(이름, 가격, 주문받으면 만든다)을 다 하고, 모든 라테는 커피다 → 서브타입 O</li>
+<li>원두, 커피 쿠폰은 이름과 가격은 있지만 커피를 만들 수 없다 → 서브타입 X</li>
+</ul><p>필드가 비슷해도 행동이 다르면 서브타입이 아니다. 3장의 "타입은 행동으로 정한다"와 같은 기준이다.</p><h3>코드로 보기</h3><p>둘 다 문법은 <code>extends</code>라서 코드만 봐서는 구분이 안 된다. 서브클래싱 예시를 만들어 보면 차이가 보인다.</p><figure class="fig concept"><img alt="서브타이핑은 슈퍼클래스 자리를 대신할 수 있는 상속이고, 서브클래싱은 코드만 물려받아 대신할 수 없는 상속이다" loading="lazy" src="../../images/week8/04-subtyping.png"/><figcaption>서브타이핑은 슈퍼클래스 자리를 대신할 수 있는 상속이고, 서브클래싱은 코드만 물려받아 대신할 수 없는 상속이다</figcaption></figure><pre><code class="language-java">class Coffee {
+    int cost() { return price; }                 // ① 커피의 가격을 반환
+}
+class CouponCoffee extends Coffee {              // ② 이름, 가격 코드를 재사용하려고 상속
+    @Override int cost() { return 0; }           //    쿠폰이라 0원
+}
+int salesTotal(List&lt;Coffee&gt; sold) {              // ③ Coffee를 쓰는 매출 합계
+    return sold.stream().mapToInt(Coffee::cost).sum();
+}
+</code></pre><ol>
+<li>③에 <code>CouponCoffee</code>가 섞이면 실제로 만든 커피의 가격이 매출에서 빠진다.</li>
+<li>컴파일은 되지만, <code>Coffee</code> 자리에 넣었더니 결과가 달라졌다. 이게 서브클래싱이다.</li>
+<li>쿠폰은 커피의 한 종류가 아니라 결제 수단이다. 할인을 별도 객체로 분리하는 게 맞다.</li>
+</ol><h3>실무 포인트</h3><p>상속 전에 확인할 것은 하나다. <strong>"기존 코드에 이 클래스를 넣어도 결과가 같은가?"</strong></p><ul>
+<li>물려받은 메서드를 <code>UnsupportedOperationException</code>으로 막고 있다면 서브클래싱이다.</li>
+<li>Java의 <code>Stack extends Vector</code>가 대표적인 예다. <code>Stack</code>이 <code>Vector</code>의 <code>add(index, item)</code>까지 물려받아서 스택 규칙을 깰 수 있다. 그래서 Java 공식 문서는 <code>Stack</code> 대신 <code>Deque</code>를 쓰라고 안내한다.</li>
+</ul></article>
+<article class="page" id="pA-3" data-index="4" hidden><h2>A.3 집합과 분해</h2><h3>핵심</h3><ul>
+<li><strong>집합</strong>: 부분을 모아 하나의 전체로 본다. 전체를 볼 때 부분의 세부 사항은 몰라도 된다.</li>
+<li><strong>분해</strong>: 전체를 부분으로 나눈다.</li>
+<li>객체 간에는 <strong>합성 관계</strong>로 표현한다. 전체가 삭제되면 부분도 삭제된다.</li>
+<li><strong>연관 관계</strong>는 서로 참조만 하고, 생명 주기는 독립적이다.</li>
+<li>클래스 간에는 <strong>패키지</strong>로 표현한다. 관련 클래스를 묶고, 공개할 것만 드러낸다.</li>
+</ul><figure class="fig concept"><img alt="합성 관계에서는 전체가 부분을 만들고 함께 사라진다. 연관 관계는 서로 알기만 하고 생명 주기에 제약이 없다" loading="lazy" src="../../images/week8/05-composition.png"/><figcaption>합성 관계에서는 전체가 부분을 만들고 함께 사라진다. 연관 관계는 서로 알기만 하고 생명 주기에 제약이 없다</figcaption></figure><h3>예시</h3><ul>
+<li>메뉴판과 메뉴 항목 → 합성. 메뉴판을 삭제하면 메뉴 항목도 의미가 없다.</li>
+<li>손님과 메뉴판 → 연관. 손님이 떠나도 메뉴판은 남는다.</li>
+</ul><h3>코드로 보기</h3><p>합성과 연관은 <strong>누가 객체를 생성하는가</strong>로 드러난다.</p><pre><code class="language-java">// 합성: Menu가 MenuItem을 직접 생성하고 관리한다
+class Menu {
+    private final List&lt;MenuItem&gt; items = new ArrayList&lt;&gt;();
+    void add(String name, int price) { items.add(new MenuItem(name, price)); }
+}
+
+// 연관: Customer는 이미 있는 Menu를 전달받아 쓰기만 한다
+class Customer {
+    Coffee order(String name, Menu menu, Barista barista) { ... }
+}
+</code></pre><p>패키지도 같은 원리다.</p><figure class="fig concept"><img alt="패키지는 관련된 클래스를 하나로 묶는다. 바깥 패키지는 공개된 클래스만 쓰고, 나머지는 몰라도 된다" loading="lazy" src="../../images/week8/06-package.png"/><figcaption>패키지는 관련된 클래스를 하나로 묶는다. 바깥 패키지는 공개된 클래스만 쓰고, 나머지는 몰라도 된다</figcaption></figure><p><code>menu</code> 패키지에서 <code>Menu</code>, <code>MenuItem</code>만 <code>public</code>으로 열고 <code>MenuLoader</code>는 package-private로 두면, 다른 패키지는 메뉴를 파일에서 읽는지 DB에서 읽는지 몰라도 된다. 7장의 "인터페이스와 구현 분리"를 패키지 단위로 적용한 것이다.</p><h3>실무 포인트</h3><ul>
+<li>관계를 정할 때 <strong>"전체가 삭제되면 부분도 삭제되는가?"</strong>를 확인한다. 이 답이 생성 책임과 DB의 cascade 설정까지 결정한다. (주문-주문 항목은 합성, 주문 항목-상품은 연관)</li>
+<li><code>controller</code> / <code>service</code> / <code>repository</code>처럼 기술 계층으로 패키지를 나누면, 메뉴 관련 코드가 세 패키지에 흩어져서 감출 수 없다. 업무 개념(<code>menu</code>, <code>order</code>)으로 나눠야 패키지가 캡슐화 단위로 동작한다.</li>
+</ul></article>
+<article class="page" id="review" data-index="5" hidden><h2>정리</h2><h3>가져갈 기준</h3><div class="tablewrap"><table>
+<thead>
+<tr>
+<th>상황</th>
+<th>기준</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>상속을 쓰려고 할 때</td>
+<td>필드가 아니라 행동을 본다. 기존 코드에 넣어도 결과가 같아야 한다</td>
+</tr>
+<tr>
+<td>등급, 상태처럼 바뀌는 분류</td>
+<td>클래스로 나누지 않고 필드나 별도 객체로 뺀다</td>
+</tr>
+<tr>
+<td>객체 관계를 그을 때</td>
+<td>전체가 삭제되면 부분도 삭제되는지로 합성/연관을 정한다</td>
+</tr>
+<tr>
+<td>패키지를 나눌 때</td>
+<td>기술 계층이 아니라 업무 개념으로 묶는다</td>
+</tr>
+</tbody>
+</table></div><p>책 전체로 보면 결국 추상화 연습이었다. 역할은 일반화, 타입은 분류, 포함 관계는 집합이고, 6장의 도메인 모델은 세 기법을 모두 쓴 결과다.</p><figure class="diagram"><img alt="구조도" loading="lazy" src="diagram/d0.png"/></figure><h3>목표 점검</h3><div class="tablewrap"><table>
+<thead>
+<tr>
+<th>이번 주 목표</th>
+<th>답</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>세 쌍의 기법</td>
+<td>분류·인스턴스화는 객체↔타입, 일반화·특수화는 타입↔타입, 집합·분해는 부분↔전체</td>
+</tr>
+<tr>
+<td>바뀌는 분류</td>
+<td>클래스로 나누면 분류가 바뀔 때 객체를 새로 만들어야 한다. 필드나 별도 객체로 뺀다</td>
+</tr>
+<tr>
+<td>상속 전 확인</td>
+<td>슈퍼클래스를 쓰는 코드에 넣어도 결과가 같은지(서브타이핑인지) 확인한다</td>
+</tr>
+<tr>
+<td>합성과 연관</td>
+<td>전체가 삭제되면 부분도 삭제되면 합성. 코드에서는 누가 객체를 생성하는지로 드러난다</td>
+</tr>
+</tbody>
+</table></div></article>
+<article class="page" id="more" data-index="6" hidden><h2>더 찾아본 것</h2><p>본문을 정리하고 나서 "그래서 실제 코드에서는 어떻게 하지?"가 남은 네 가지를 찾아봤다. 항목마다 <strong>문제 → 근거 → 적용 순서 → 코드 → 주의할 점</strong> 순서로 정리했다.</p></article>
+<article class="page" id="more-1" data-index="7" hidden><div class="crumb">더 찾아본 것</div><h3>1. 상속 대신 조합</h3><p class="runin"><strong>문제</strong> A.2에서 서브클래싱은 쓰지 말라고 했다. 그러면 코드 재사용은 어떻게 하는가?</p><p class="runin"><strong>근거</strong> 조슈아 블로크의 『Effective Java』 3판 아이템 18 "상속보다는 컴포지션을 사용하라"가 정확히 이 내용이다.</p><ul>
+<li>책의 예시는 <code>HashSet</code>을 상속해서 "지금까지 추가된 원소 수"를 세는 <code>InstrumentedHashSet</code>이다.</li>
+<li><code>add()</code>와 <code>addAll()</code>을 둘 다 오버라이드해서 카운트를 올렸는데, <code>addAll()</code>로 3개를 넣으면 카운트가 6이 된다.</li>
+<li>원인은 <code>HashSet</code>의 <code>addAll()</code>이 내부에서 <code>add()</code>를 호출하기 때문이다. 서브클래스가 슈퍼클래스의 <strong>내부 구현</strong>에 의존하게 된 것이다.</li>
+<li>블로크의 결론: 상속은 슈퍼클래스의 캡슐화를 깬다. 진짜 is-a 관계일 때만 쓰고, 나머지는 컴포지션(필드로 갖고 위임)으로 해결한다.</li>
+<li>아이템 19 "상속을 고려해 설계하고 문서화하라. 그러지 않았다면 상속을 금지하라"도 같이 읽을 만하다. 상속용으로 설계하지 않은 클래스는 <code>final</code>로 막는다.</li>
+</ul><p class="runin"><strong>적용 순서</strong></p><ol>
+<li>상속하려는 이유가 "코드 재사용"인지 "슈퍼클래스 자리에 넣기 위해서"인지 확인한다.</li>
+<li>코드 재사용이 목적이면, 재사용할 기능을 가진 객체를 <strong>필드</strong>로 둔다.</li>
+<li>필요한 메서드만 그 필드에 <strong>위임</strong>한다.</li>
+<li>바깥에서 같은 타입으로 다뤄야 하면, 클래스가 아니라 <strong>인터페이스</strong>를 구현한다.</li>
+</ol><p class="runin"><strong>코드</strong> 본문의 쿠폰 커피를 조합으로 바꿨다.</p><figure class="fig concept"><img alt="상속은 슈퍼클래스의 구현에 기대어 결합이 강하다. 조합은 필요한 객체를 필드로 가지고 공용 인터페이스로 일을 맡긴다" loading="lazy" src="../../images/week8/07-x1-compose.png"/><figcaption>상속은 슈퍼클래스의 구현에 기대어 결합이 강하다. 조합은 필요한 객체를 필드로 가지고 공용 인터페이스로 일을 맡긴다</figcaption></figure><pre><code class="language-java">class Coffee {                                     // ① 커피는 가격만 책임진다
+    private final String name; private final int price;
+    int cost() { return price; }
+}
+
+interface Discount { int apply(int price); }       // ② 할인은 별도 인터페이스
+class FreeCoupon implements Discount {
+    public int apply(int price) { return 0; }
+}
+class NoDiscount implements Discount {
+    public int apply(int price) { return price; }
+}
+
+class OrderLine {                                  // ③ 상속 없이 필드로 갖는다
+    private final Coffee coffee;
+    private final Discount discount;
+    int paidAmount() { return discount.apply(coffee.cost()); }   // 위임
+}
+</code></pre><ol>
+<li>①의 <code>Coffee.cost()</code>는 이제 어디서 호출해도 커피 가격이다. 매출 합계(<code>Coffee::cost</code>의 합)가 정확해진다.</li>
+<li>②에서 쿠폰은 커피의 종류가 아니라 할인 정책으로 분리됐다. 할인 종류가 늘어도 <code>Coffee</code>는 건드리지 않는다.</li>
+<li>③의 <code>OrderLine</code>은 <code>Coffee</code>와 <code>Discount</code>의 공개 메서드만 쓴다. 둘의 내부 구현이 바뀌어도 영향이 없다.</li>
+</ol><p class="runin"><strong>주의할 점</strong> 조합이 항상 정답은 아니다. 라테처럼 is-a가 분명하고 슈퍼클래스 자리에 넣어도 결과가 같은 경우에는 상속(또는 인터페이스 구현)이 더 자연스럽다. 판단 기준은 본문 A.2의 "기존 코드에 넣어도 결과가 같은가"다.</p></article>
+<article class="page" id="more-2" data-index="8" hidden><div class="crumb">더 찾아본 것</div><h3>2. 행동까지 바뀌는 분류: 상태 패턴과 역할 객체</h3><p class="runin"><strong>문제</strong> A.1에서는 바뀌는 분류를 필드(<code>EmploymentType</code>)로 뺐다. 그런데 분류마다 <strong>행동</strong>이 다르면 필드만으로는 <code>if</code>문이 늘어난다.</p><pre><code class="language-java">// 필드만 뺐을 때 생기는 코드
+boolean canCancel() {
+    if (status == RECEIVED) return true;
+    if (status == BREWING) return false;
+    if (status == DONE) return false;
+    ...                                            // 상태가 늘 때마다 모든 메서드의 if를 고친다
+}
+</code></pre><p class="runin"><strong>근거</strong></p><ul>
+<li>GoF 『Design Patterns』(1994)의 <strong>상태(State) 패턴</strong>은 "객체의 내부 상태가 바뀌면 행동도 바뀌도록" 상태를 별도 객체로 만든다. 동적 분류를 코드로 옮기는 대표적인 방법이다.</li>
+<li>마틴 파울러의 글 "Dealing with Roles"는 한 사람이 여러 역할을 맡는 다중 분류를 다룬다. 여러 방법 중 <strong>역할 객체(Role Object)</strong>는 핵심 객체에 역할 객체를 붙였다 뗐다 하는 방식이다.</li>
+</ul><p class="runin"><strong>적용 순서 (상태 패턴)</strong></p><ol>
+<li>상태마다 달라지는 행동을 찾는다. (예: 취소 가능 여부, 다음 단계)</li>
+<li>그 행동을 메서드로 가진 인터페이스를 만든다. (<code>OrderState</code>)</li>
+<li>상태마다 구현 클래스를 만든다. (<code>Received</code>, <code>Brewing</code>, <code>Done</code>)</li>
+<li>원래 객체는 상태 객체를 필드로 갖고, 행동을 위임한다.</li>
+</ol><p class="runin"><strong>코드</strong></p><figure class="fig concept"><img alt="동적 분류는 상태 객체를 바꿔 끼우는 방식으로, 다중 분류는 한 객체에 역할 객체를 여러 개 붙이는 방식으로 구현한다" loading="lazy" src="../../images/week8/08-x2-patterns.png"/><figcaption>동적 분류는 상태 객체를 바꿔 끼우는 방식으로, 다중 분류는 한 객체에 역할 객체를 여러 개 붙이는 방식으로 구현한다</figcaption></figure><pre><code class="language-java">interface OrderState {
+    boolean canCancel();
+    OrderState next();
+}
+class Received implements OrderState {
+    public boolean canCancel() { return true; }
+    public OrderState next() { return new Brewing(); }
+}
+class Brewing implements OrderState {
+    public boolean canCancel() { return false; }
+    public OrderState next() { return new Done(); }
+}
+
+class Order {
+    private OrderState state = new Received();    // ① 바뀌는 부분
+    void proceed() { state = state.next(); }      // ② 객체는 그대로, 상태 객체만 교체
+    boolean canCancel() { return state.canCancel(); }
+}
+</code></pre><ol>
+<li><code>Order</code> 자체는 단일·정적 분류 그대로다. 클래스가 바뀌지 않는다.</li>
+<li>"지금 어떤 상태인가"라는 동적 분류는 ①의 <code>state</code> 필드가 맡는다.</li>
+<li>상태가 하나 늘면 구현 클래스 하나만 추가한다. 기존 <code>if</code>문을 찾아다니며 고칠 필요가 없다.</li>
+</ol><p class="runin"><strong>역할 객체</strong> 다중 분류는 구조가 비슷하다. <code>Person</code>이 <code>List&lt;Role&gt;</code>을 갖고, <code>StaffRole</code>, <code>CustomerRole</code>을 필요할 때 추가·제거한다. 바리스타가 퇴근 후 손님이 되면 <code>CustomerRole</code>만 붙이면 된다.</p><p class="runin"><strong>주의할 점</strong> 상태가 2~3개이고 행동 차이가 거의 없으면 enum 필드로 충분하다. 상태 패턴은 <strong>상태별 행동이 여러 메서드에 걸쳐 달라질 때</strong> 쓴다.</p></article>
+<article class="page" id="more-3" data-index="9" hidden><div class="crumb">더 찾아본 것</div><h3>3. 서브타입 종류가 정해져 있을 때: sealed</h3><p class="runin"><strong>문제</strong> 결제 수단이 카드, 포인트, 현금 세 가지로 고정이다. 나중에 하나가 추가되면 결제 수단별 처리 코드를 빠짐없이 고쳐야 하는데, 어디를 고쳐야 하는지 컴파일러가 알려 주지 않는다.</p><p class="runin"><strong>근거</strong></p><ul>
+<li><strong>JEP 409</strong>(Java 17)에서 sealed 클래스가 정식 기능이 됐다. <code>permits</code>로 허용된 서브타입만 상속할 수 있게 계층을 닫는다.</li>
+<li><strong>JEP 441</strong>(Java 21)에서 switch 패턴 매칭이 정식 기능이 됐다. sealed 타입을 switch로 처리하면 컴파일러가 모든 서브타입을 다뤘는지(exhaustiveness) 검사한다.</li>
+<li>본문 A.1의 용어로 말하면, 타입의 <strong>외연</strong>(속하는 서브타입 전체)을 코드로 고정하는 것이다.</li>
+</ul><p class="runin"><strong>적용 순서</strong></p><ol>
+<li>서브타입의 종류가 업무적으로 정해져 있는지 확인한다. (결제 수단, 주문 상태 등)</li>
+<li>상위 타입을 <code>sealed interface</code>로 선언하고 <code>permits</code>에 서브타입을 나열한다.</li>
+<li>서브타입은 <code>record</code> 또는 <code>final class</code>로 만든다.</li>
+<li>분기 처리는 <code>default</code> 없이 switch 패턴 매칭으로 쓴다. <code>default</code>를 넣으면 누락 검사가 무력화된다.</li>
+</ol><p class="runin"><strong>코드</strong></p><pre><code class="language-java">sealed interface Payment permits Card, Point, Cash {}
+record Card(String no) implements Payment {}
+record Point(int amount) implements Payment {}
+record Cash(int amount) implements Payment {}
+
+int fee(Payment p) {
+    return switch (p) {           // default 없음
+        case Card c  -&gt; 300;
+        case Point pt -&gt; 0;
+        case Cash c  -&gt; 0;
+    };
+}
+</code></pre><ol>
+<li>나중에 <code>permits</code>에 <code>Voucher</code>를 추가하면, 위 <code>switch</code>에서 "모든 경우를 다루지 않았다"는 컴파일 에러가 난다.</li>
+<li>고쳐야 할 곳을 사람이 찾지 않아도 컴파일러가 전부 알려 준다.</li>
+</ol><p class="runin"><strong>주의할 점</strong> 서브타입이 계속 늘어날 수 있는 곳(외부 플러그인, 다른 팀이 확장하는 인터페이스)에는 맞지 않는다. 그런 곳은 열린 인터페이스로 두고 각 구현이 자기 행동을 갖게 한다(다형성). 다른 언어에서는 Kotlin <code>sealed class</code>, TypeScript 유니언 타입, Rust <code>enum</code>이 같은 역할을 한다.</p><figure class="fig concept"><img alt="닫힌 계층과 구현 공유를 언어마다 다른 문법으로 표현한다. Rust는 클래스 상속 없이 트레이트와 조합만 쓴다" loading="lazy" src="../../images/week8/09-x4-langs.png"/><figcaption>닫힌 계층과 구현 공유를 언어마다 다른 문법으로 표현한다. Rust는 클래스 상속 없이 트레이트와 조합만 쓴다</figcaption></figure></article>
+<article class="page" id="more-4" data-index="10" hidden><div class="crumb">더 찾아본 것</div><h3>4. LLM에게 분류를 맡길 때</h3><p class="runin"><strong>문제</strong> 고객 문의를 '환불 / 교환 / 배송 / 기타'로 분류하는 데 LLM을 쓴다고 하자. 예시 몇 개만 넣은 프롬프트는 예시와 표현이 다른 문의에서 결과가 들쭉날쭉하다.</p><p class="runin"><strong>근거</strong> 본문 A.1의 내연/외연 구분이 그대로 적용된다.</p><ul>
+<li>예시만 주는 것은 <strong>외연</strong>(속하는 것들의 일부)만 주는 것이다. 모델은 예시들의 공통점을 스스로 추측해야 하고, 그 추측이 우리가 생각한 기준과 다를 수 있다.</li>
+<li>정의를 주는 것은 <strong>내연</strong>(판단 기준)을 주는 것이다. 처음 보는 표현도 같은 기준으로 판단할 수 있다.</li>
+<li>특히 경계를 정하는 <strong>제외 조건</strong>이 중요하다. "교환은 환불에 포함하지 않는다"가 없으면 "이거 바꿔 주세요"가 환불로 분류될 수 있다.</li>
+</ul><figure class="fig concept"><img alt="예시만 주면 AI가 공통점을 추측해야 한다. 정의와 포함하지 않는 경우를 함께 주면 처음 보는 표현도 일관되게 분류한다" loading="lazy" src="../../images/week8/10-x5-ai.png"/><figcaption>예시만 주면 AI가 공통점을 추측해야 한다. 정의와 포함하지 않는 경우를 함께 주면 처음 보는 표현도 일관되게 분류한다</figcaption></figure><p class="runin"><strong>적용 순서</strong></p><ol>
+<li>분류마다 한 문장 정의를 쓴다. (무엇이 속하는가)</li>
+<li>헷갈리는 이웃 분류와의 경계를 쓴다. (무엇이 속하지 않는가)</li>
+<li>대표 예시와 <strong>경계 예시</strong>를 함께 넣는다. 대표 예시만 넣으면 경계는 여전히 추측이다.</li>
+<li>경계 사례 10~20개로 테스트셋을 만들어, 프롬프트를 바꿀 때마다 돌려 본다.</li>
+</ol><p class="runin"><strong>예시 프롬프트</strong></p><pre><code class="language-text">[환불] 이미 결제된 금액을 돌려 달라는 요청.
+  - 포함: 결제 취소 후 환불, 부분 환불
+  - 제외: 다른 상품으로 바꿔 달라는 요청(→ 교환), 결제 전 주문 취소(→ 기타)
+  - 예: "어제 결제한 거 환불해 주세요"
+  - 경계 예: "사이즈가 안 맞는데 바꿀 수 있나요?" → 교환
+
+[교환] 받은 상품을 다른 상품이나 옵션으로 바꿔 달라는 요청.
+  ...
+</code></pre><p class="runin"><strong>코드 리뷰에도 같은 기준</strong> LLM이 생성한 코드는 데이터가 비슷한 클래스를 상속으로 묶는 경우가 많다. 리뷰할 때 본문 기준으로 점검한다.</p><ol>
+<li>새 상속마다 "B는 A다"가 업무적으로 자연스러운가? (is-a)</li>
+<li>슈퍼클래스를 쓰는 코드에 넣어도 결과가 같은가? (서브타이핑)</li>
+<li>등급·상태처럼 바뀌는 분류를 클래스로 나누지 않았는가? (A.1)</li>
+<li>합성이어야 할 객체를 바깥에서 아무나 생성할 수 있게 열어 두지 않았는가? (A.3)</li>
+</ol><p class="runin"><strong>주의할 점</strong> 정의를 길게 쓴다고 좋아지는 건 아니다. 정의는 한두 문장으로, 대신 제외 조건과 경계 예시를 충분히 넣는 편이 효과가 크다. 결과는 반드시 테스트셋으로 확인한다.</p></article>
+<article class="page" id="talk" data-index="11" hidden><h2>스터디 토론 주제</h2><ol>
+<li>각자 코드에서 바뀌는 분류(등급, 상태, 고용 형태)를 클래스로 나눠 둔 곳이 있는가? 변경할 때 어떤 문제가 있었는가?</li>
+<li>정사각형은 수학적으로 직사각형인데, <code>Square extends Rectangle</code>은 왜 문제가 되는가?</li>
+<li>주문-주문 항목, 주문 항목-상품은 각각 합성인가 연관인가? 상품 가격이 바뀌면 이미 생성된 주문은 어떻게 되어야 하는가?</li>
+<li>프로젝트에서 패키지를 기술 계층과 업무 개념 중 어느 쪽으로 나누고 있는가? 불편했던 점은?</li>
+</ol><p class="runin"><strong>참고</strong></p><ul>
+<li>Joshua Bloch, 『Effective Java』 3판, 아이템 18, 19</li>
+<li><a href="https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/Stack.html" rel="noopener" target="_blank">Java SE API 문서, <code>java.util.Stack</code></a></li>
+<li><a href="https://openjdk.org/jeps/409" rel="noopener" target="_blank">JEP 409: Sealed Classes</a></li>
+<li><a href="https://openjdk.org/jeps/441" rel="noopener" target="_blank">JEP 441: Pattern Matching for switch</a></li>
+<li>Erich Gamma 외, 『Design Patterns』(1994), State 패턴</li>
+<li><a href="https://martinfowler.com/apsupp/roles.pdf" rel="noopener" target="_blank">Martin Fowler, "Dealing with Roles"</a></li>
+</ul></article>
+  <div class="pager">
+    <button class="prev" id="prev"><small>이전</small><span></span></button>
+    <div class="count" id="count"></div>
+    <button class="next" id="next"><small>다음</small><span></span></button>
+  </div>
+</main>
+</div>
+<div class="pres-bar" id="pbar"></div>
+<div id="deck"><div class="stage" id="stage"><section class="slide" data-i="0" hidden><div class="s cover">
+<div class="s-kicker">객체지향의 사실과 오해 · 부록 A</div>
+<h1>추상화 기법</h1>
+<p class="s-q">"추상화는 3장에서 이미 봤는데, 왜 또 나올까?"</p>
+<div class="s-by">cloud-club 10기 OOP 스터디 · Week 8 · 이정인</div></div></section>
+<section class="slide" data-i="1" hidden><div class="s statement">
+<div class="s-kicker">핵심 한 문장</div>
+<p class="s-big">추상화는 <em>객체와 타입</em>, <em>타입과 타입</em>, <em>부분과 전체</em>를 오가는 세 쌍의 기법이다.</p>
+<p class="s-sub">어느 쪽이든 기준은 <b>데이터가 아니라 행동</b>이다.</p></div></section>
+<section class="slide" data-i="2" hidden><div class="s figure">
+<div class="s-kicker">개요</div><h2>추상화는 세 쌍의 기법으로 나뉜다</h2>
+<div class="s-fig"><img src="../../images/week8/01-three-pairs.png" alt=""></div>
+<p class="s-take">역할은 일반화, 타입은 분류, 7장의 포함 관계는 집합이었다. 책의 앞 장들이 모두 이 셋 중 하나였다.</p></div></section>
+<section class="slide" data-i="3" hidden><div class="s figure">
+<div class="s-kicker">A.1 분류와 인스턴스화</div><h2>현실은 다중·동적, 언어는 단일·정적</h2>
+<div class="s-fig"><img src="../../images/week8/02-classification-grid.png" alt=""></div>
+<p class="s-take">Java는 객체를 만든 뒤 클래스를 바꿀 수 없다. 그래서 저자는 모델을 초록 칸에 가깝게 다듬으라고 한다.</p></div></section>
+<section class="slide" data-i="4" hidden><div class="s compare">
+<div class="s-kicker">A.1 · 코드로 보기</div><h2>바뀌는 분류는 클래스가 아니라 필드로</h2>
+<div class="s-cols">
+<div class="s-col bad"><div class="s-label">분류를 클래스로 나눔</div><pre class="s-code">class PartTimer extends Employee { ... }
+
+// 정직원이 되면?
+// → 객체를 새로 만들고
+// → 참조하던 곳을 모두 바꾼다</pre></div>
+<div class="s-col good"><div class="s-label">바뀌는 부분을 필드로 뗌</div><pre class="s-code">class Employee {
+    private EmploymentType type;
+    void promote() {
+        type = EmploymentType.FULL_TIME;
+    }   // 객체는 그대로, 값만 바뀐다
+}</pre></div></div>
+<p class="s-take">저자의 권고는 현실을 버리라는 말이 아니라, 바뀌는 부분을 객체 밖으로 옮기라는 말이었다.</p></div></section>
+<section class="slide" data-i="5" hidden><div class="s figure">
+<div class="s-kicker">A.2 일반화와 특수화</div><h2>서브타입의 두 규칙</h2>
+<div class="s-fig"><img src="../../images/week8/03-subtype-rules.png" alt=""></div>
+<p class="s-take">원두와 커피 쿠폰은 이름과 가격이 있어도 커피를 만들 수 없다. 서브타입의 기준도 데이터가 아니라 행동이다.</p></div></section>
+<section class="slide" data-i="6" hidden><div class="s split">
+<div class="s-left">
+<div class="s-kicker">A.2 · 코드로 보기</div><h2>extends가 서브타입을 보장하지 않는다</h2>
+<ul class="s-list"><li><b>서브타이핑</b> 슈퍼클래스 자리를 대신할 수 있다</li><li><b>서브클래싱</b> 코드만 물려받는다</li><li>쿠폰 커피가 섞이면 매출 합계에서 커피 가격이 빠진다</li></ul>
+<p class="s-ask">상속 전에 묻는다: 기존 코드에 넣어도 결과가 같은가?</p></div>
+<div class="s-right"><pre class="s-code">class Coffee {
+    int cost() { return price; }
+}
+
+class CouponCoffee extends Coffee {
+    @Override int cost() { return 0; }
+}
+
+int salesTotal(List&lt;Coffee&gt; sold) {
+    return sold.stream()
+               .mapToInt(Coffee::cost).sum();
+}</pre><div class="s-note">Java 문서도 <code>Stack extends Vector</code> 대신 <code>Deque</code>를 쓰라고 안내한다</div></div></div></section>
+<section class="slide" data-i="7" hidden><div class="s figure">
+<div class="s-kicker">A.3 집합과 분해</div><h2>전체가 없어지면 부분도 없어지는가</h2>
+<div class="s-fig"><img src="../../images/week8/05-composition.png" alt=""></div>
+<p class="s-take">이 질문의 답이 누가 객체를 만드는지 정한다. 합성이면 메뉴판이 메뉴 항목을 만들고, 연관이면 손님은 전달받아 쓰기만 한다.</p></div></section>
+<section class="slide" data-i="8" hidden><div class="s split img-right">
+<div class="s-left">
+<div class="s-kicker">A.3 · 실무 포인트</div><h2>패키지는 폴더가 아니라 집합이다</h2>
+<ul class="s-list"><li>관련된 클래스를 하나로 묶는다</li><li>공개할 클래스만 드러내고 나머지는 감춘다</li><li>7장의 인터페이스와 구현 분리를 패키지 단위로 한 것</li></ul>
+<p class="s-ask">controller · service · repository로 나누면 메뉴 코드가 세 곳에 흩어져 감출 수 없다</p></div>
+<div class="s-right s-fig"><img src="../../images/week8/06-package.png" alt=""></div></div></section>
+<section class="slide" data-i="9" hidden><div class="s cards">
+<div class="s-kicker">정리</div><h2>가져갈 기준</h2>
+<div class="s-grid g2">
+<div class="s-card"><span>1</span><b>상속은 행동을 보고 결정한다</b><p>필드가 비슷해도, 넣었을 때 결과가 다르면 상속하지 않는다</p></div>
+<div class="s-card"><span>2</span><b>바뀌는 분류는 클래스로 나누지 않는다</b><p>등급, 상태, 고용 형태는 필드나 별도 객체로 둔다</p></div>
+<div class="s-card"><span>3</span><b>관계에는 생명 주기를 함께 정한다</b><p>합성인지 연관인지가 생성 책임과 삭제 규칙을 정한다</p></div>
+<div class="s-card"><span>4</span><b>책 전체가 추상화 연습이었다</b><p>역할은 일반화, 타입은 분류, 포함은 집합</p></div>
+</div></div></section>
+<section class="slide" data-i="10" hidden><div class="s cards">
+<div class="s-kicker">더 찾아본 것</div><h2>실제 코드에서는 어떻게 하나</h2>
+<div class="s-grid g4">
+<div class="s-card"><b>상속 대신 조합</b><p>Effective Java 아이템 18. 커피와 할인을 필드로 가지고 계산을 맡긴다</p></div>
+<div class="s-card"><b>행동까지 바뀌는 분류</b><p>상태 객체를 바꿔 끼우고, 역할 객체를 여러 개 붙인다</p></div>
+<div class="s-card"><b>sealed로 계층 닫기</b><p>결제 수단이 정해져 있으면 빠뜨린 경우를 컴파일러가 찾는다</p></div>
+<div class="s-card"><b>AI에게 분류 맡기기</b><p>예시(외연)보다 정의(내연)와 포함하지 않는 경우를 준다</p></div>
+</div></div></section>
+<section class="slide" data-i="11" hidden><div class="s statement end">
+<div class="s-kicker">스터디 토론 주제</div>
+<ol class="s-qs"><li>내 코드에서 바뀌는 분류(등급, 상태)를 클래스로 나눠 둔 곳은?</li>
+<li>정사각형은 직사각형인데, 왜 <code>Square extends Rectangle</code>은 문제가 될까?</li></ol>
+<div class="s-by">들어 주셔서 감사합니다</div></div></section></div></div>
+<div class="pres-hud" id="hud"><span id="hcount"></span><button id="hprev" aria-label="이전 쪽">←</button><button id="hnext" aria-label="다음 쪽">→</button><button id="hnotes" aria-label="대본 보기">대본 N</button><button id="hexit" aria-label="발표 끝내기">Esc 나가기</button></div>
+<div class="notes" id="notes"><div class="notes-head" id="notesHead"></div><div class="notes-body" id="notesBody"></div></div>
+<script>
+const T = [{"id": "summary", "t": "한눈에 보기"}, {"id": "intro", "t": "개요"}, {"id": "pA-1", "t": "A.1 분류와 인스턴스화"}, {"id": "pA-2", "t": "A.2 일반화와 특수화"}, {"id": "pA-3", "t": "A.3 집합과 분해"}, {"id": "review", "t": "정리"}, {"id": "more", "t": "더 찾아본 것"}, {"id": "more-1", "t": "1. 상속 대신 조합"}, {"id": "more-2", "t": "2. 행동까지 바뀌는 분류: 상태 패턴과 역할 객체"}, {"id": "more-3", "t": "3. 서브타입 종류가 정해져 있을 때: sealed"}, {"id": "more-4", "t": "4. LLM에게 분류를 맡길 때"}, {"id": "talk", "t": "스터디 토론 주제"}];
+const pages = [...document.querySelectorAll('article.page')];
+const ids = pages.map(p => p.id);
+let cur = 0;
+function store(k, v){ try{ if(v===undefined) return localStorage.getItem(k); localStorage.setItem(k, v); }catch(e){ return null; } }
+function show(i, push){
+  i = Math.max(0, Math.min(pages.length - 1, i));
+  pages[cur].hidden = true; cur = i; pages[cur].hidden = false;
+  document.querySelectorAll('.toc a').forEach(a => a.classList.toggle('on', a.dataset.go === ids[cur] && a.closest('li').classList.contains(document.querySelector('.toc li.t3 a[data-go="'+ids[cur]+'"]') ? 't3' : 't2')));
+  const pv = document.getElementById('prev'), nx = document.getElementById('next');
+  pv.disabled = cur === 0; nx.disabled = cur === pages.length - 1;
+  pv.querySelector('span').textContent = cur > 0 ? T[cur-1].t : '';
+  nx.querySelector('span').textContent = cur < pages.length - 1 ? T[cur+1].t : '';
+  document.getElementById('count').textContent = (cur + 1) + ' / ' + pages.length;
+  document.getElementById('where').textContent = T[cur].t;
+  document.getElementById('bar').style.width = ((cur + 1) / pages.length * 100) + '%';
+  if (push !== false) history.replaceState(null, '', '#' + ids[cur]);
+  window.scrollTo(0, 0);
+  document.querySelectorAll('.toc li.grp').forEach(g => { const on = !!g.querySelector('a.on'); if (on) setGrp(g, true); });
+  document.getElementById('toc').classList.remove('open');
+  store('ebook8-page', ids[cur]);
+}
+function setGrp(g, open){ g.querySelector('ul.sub').hidden = !open; g.querySelector('.tg').setAttribute('aria-expanded', open ? 'true' : 'false'); }
+document.querySelectorAll('.toc .tg').forEach(b => b.addEventListener('click', e => { e.preventDefault(); const g = b.closest('li.grp'); setGrp(g, g.querySelector('ul.sub').hidden); }));
+function fromHash(){ const h = decodeURIComponent(location.hash.slice(1)); const i = ids.indexOf(h); return i; }
+document.getElementById('prev').onclick = () => show(cur - 1);
+document.getElementById('next').onclick = () => show(cur + 1);
+document.querySelectorAll('.toc a[data-go]').forEach(a => a.addEventListener('click', e => { e.preventDefault(); show(ids.indexOf(a.dataset.go)); }));
+document.addEventListener('keydown', e => {
+  if (e.target.closest('input,textarea')) return;
+  if (e.key === 'ArrowRight') show(cur + 1);
+  if (e.key === 'ArrowLeft') show(cur - 1);
+});
+window.addEventListener('hashchange', () => { const i = fromHash(); if (i >= 0 && i !== cur) show(i, false); setTimeout(() => window.scrollTo(0, 0), 0); });
+document.getElementById('menu').onclick = () => document.getElementById('toc').classList.toggle('open');
+let fs = parseFloat(store('ebook8-fs')) || 17;
+function setFs(v){ fs = Math.max(14, Math.min(22, v)); document.documentElement.style.setProperty('--fs', fs + 'px'); store('ebook8-fs', fs); }
+setFs(fs);
+document.getElementById('fsUp').onclick = () => setFs(fs + 1);
+document.getElementById('fsDown').onclick = () => setFs(fs - 1);
+const th = store('ebook8-theme'); if (th) document.documentElement.dataset.theme = th;
+document.getElementById('theme').onclick = () => {
+  const dark = document.documentElement.dataset.theme ? document.documentElement.dataset.theme === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches;
+  document.documentElement.dataset.theme = dark ? 'light' : 'dark'; store('ebook8-theme', document.documentElement.dataset.theme);
+};
+document.querySelectorAll('input[data-goal]').forEach(c => { c.checked = store('ebook8-goal-' + c.dataset.goal) === '1'; c.onchange = () => store('ebook8-goal-' + c.dataset.goal, c.checked ? '1' : '0'); });
+
+const PLAN = [{"id": "summary", "label": "표지", "time": "0:00 ~ 0:30", "note": "<p>안녕하세요, 부록 A &#x27;추상화 기법&#x27; 발표를 맡은 이정인입니다.<\/p><p>부록 A를 펼쳤을 때 처음 든 생각은 &quot;추상화는 3장에서 이미 봤는데 왜 또 나오지?&quot;였습니다. 오늘은 그 질문에 대한 제 답을 따라가 보겠습니다.<\/p>", "focus": ""}, {"id": "summary", "label": "한 문장", "time": "0:30 ~ 1:00", "note": "<p><b>핵심<\/b> 오늘 내용을 한 문장으로 정리하면 이겁니다. 추상화는 객체와 타입, 타입과 타입, 부분과 전체를 오가는 세 쌍의 기법이고, 어느 쪽이든 기준은 데이터가 아니라 행동이다.<\/p><p>3장은 추상화가 무엇인지를 말했고, 부록 A는 책에서 써 온 추상화를 기법별로 나눠 이름을 붙이는 장이었습니다.<\/p>", "focus": ""}, {"id": "intro", "label": "세 쌍의 기법", "time": "1:00 ~ 2:00", "note": "<p>처음 읽을 때는 심볼, 내연, 외연 같은 용어가 연달아 나와서 용어집 같았어요. 그래서 두 번째에는 7장의 커피 전문점에 하나씩 대입하면서 읽었습니다.<\/p><ul><li>분류와 인스턴스화는 객체와 타입을 오갑니다. 아메리카노 한 잔을 보고 &quot;커피다&quot; 하는 게 분류예요.<\/li><li>일반화와 특수화는 타입과 타입을 오갑니다. 커피와 차를 &#x27;음료&#x27;로 묶는 게 일반화입니다.<\/li><li>집합과 분해는 부분과 전체를 오갑니다. 메뉴 항목들을 모아 &#x27;메뉴판&#x27;으로 보는 게 집합입니다.<\/li><\/ul><p><b>인사이트<\/b> 정리하고 나니 책의 앞 장들이 전부 이 셋 중 하나였습니다. 역할은 일반화, 타입은 분류, 7장의 포함 관계는 집합이에요.<\/p>", "focus": ""}, {"id": "pA-1", "label": "분류 방식 네 가지", "time": "2:00 ~ 2:50", "note": "<p>객체가 타입에 속하는 방식은 단일·다중, 정적·동적으로 나뉩니다. 현실은 대부분 다중이고 동적이에요. 아르바이트생이 정직원이 되고, 바리스타가 퇴근하면 손님이 되죠.<\/p><p><b>핵심<\/b> 그런데 Java는 객체를 만든 뒤 클래스를 바꿀 수 없습니다. 초록 칸, 단일·정적 분류만 직접 지원해요. 그래서 저자는 모델을 이쪽에 가깝게 다듬으라고 합니다.<\/p>", "focus": ""}, {"id": "pA-1", "label": "바뀌는 분류를 코드로", "time": "2:50 ~ 3:50", "note": "<p>저는 이 말이 처음에 현실을 억지로 맞추라는 뜻처럼 들렸어요. 그래서 코드로 비교해 봤습니다.<\/p><ul><li>왼쪽처럼 <code>PartTimer extends Employee<\/code>로 만들면, 정직원이 되는 순간 객체를 새로 만들어야 하고, 이 직원을 참조하던 곳도 다 바꿔야 합니다.<\/li><li>오른쪽처럼 고용 형태를 필드로 떼면 객체는 그대로 두고 값만 바꾸면 됩니다.<\/li><\/ul><p><b>인사이트<\/b> 저자의 권고는 현실을 버리라는 게 아니라, 바뀌는 부분을 객체 밖으로 옮기라는 말이었습니다.<\/p>", "focus": ""}, {"id": "pA-2", "label": "서브타입의 두 규칙", "time": "3:50 ~ 4:40", "note": "<p>서브타입은 두 규칙을 지켜야 합니다. 슈퍼타입의 정의를 100% 따르고, 모든 인스턴스가 슈퍼타입에도 속해야 합니다. 라테는 커피가 하는 일을 다 하고, 모든 라테는 커피니까 서브타입이에요.<\/p><p><b>핵심<\/b> 원두나 커피 쿠폰은 이름과 가격이 있어서 데이터만 보면 커피와 비슷하지만, 주문받아 만들 수가 없습니다. 그래서 서브타입이 아닙니다. 3장의 &quot;행동이 타입을 정한다&quot;가 여기서 그대로 쓰입니다.<\/p>", "focus": ""}, {"id": "pA-2", "label": "extends가 서브타입을 보장하지 않는다", "time": "4:40 ~ 6:00", "note": "<p><b>핵심<\/b> 상속에는 슈퍼클래스 자리를 대신할 수 있는 서브타이핑과, 코드만 물려받는 서브클래싱이 있습니다. 서브타입은 서브타이핑으로만 만듭니다.<\/p><p>둘 다 코드로는 <code>extends<\/code>라서 처음엔 말장난 같았어요. 그래서 잘못된 상속을 일부러 만들어 봤습니다.<\/p><ul><li><code>CouponCoffee<\/code>가 코드를 재사용하려고 <code>Coffee<\/code>를 상속하고, 쿠폰이니까 <code>cost()<\/code>를 0으로 바꿨습니다.<\/li><li>매출 합계 코드에 이게 섞이면 실제로 만든 커피 가격이 빠집니다.<\/li><li>문법상으로는 들어가지만, 넣었더니 결과가 달라진 거죠.<\/li><\/ul><p><b>인사이트<\/b> 상속하기 전에 &quot;기존 코드에 이 클래스를 넣어도 결과가 같은가?&quot;만 물으면 됩니다. Java의 <code>Stack extends Vector<\/code>도 같은 문제라서, Java 문서가 <code>Stack<\/code> 대신 <code>Deque<\/code>를 쓰라고 안내합니다.<\/p>", "focus": ""}, {"id": "pA-3", "label": "합성과 연관", "time": "6:00 ~ 7:00", "note": "<p><b>핵심<\/b> 합성은 부분이 전체와 함께 생기고 없어지는 관계, 연관은 서로 알기만 하는 관계입니다.<\/p><p>7장을 읽을 땐 포함과 연관의 차이가 막연했는데, 부록 A에서 기준이 생겼어요. &quot;전체가 없어지면 부분도 없어지나?&quot; 메뉴판이 없어지면 메뉴 항목도 의미가 없으니 합성, 손님이 떠나도 메뉴판은 남으니 연관입니다.<\/p><p><b>인사이트<\/b> 이 차이는 코드에서 누가 객체를 만드는지로 드러납니다. 합성이면 메뉴판이 메뉴 항목을 직접 만들고, 연관이면 손님은 이미 있는 메뉴판을 전달받아 쓰기만 해요.<\/p>", "focus": ""}, {"id": "pA-3", "label": "패키지", "time": "7:00 ~ 7:50", "note": "<p>패키지가 왜 집합인지는 처음엔 연결이 안 됐습니다. 패키지를 그냥 폴더로 생각했거든요.<\/p><p><b>핵심<\/b> 패키지는 클래스를 묶고, 공개할 클래스만 드러냅니다. <code>menu<\/code> 패키지에서 <code>MenuLoader<\/code>를 감추면 바깥은 메뉴를 어디서 읽는지 몰라도 돼요.<\/p><p><b>인사이트<\/b> 제가 써 온 <code>controller<\/code>, <code>service<\/code>, <code>repository<\/code> 구조는 메뉴 코드가 세 패키지에 흩어져서 감출 수가 없었습니다. 업무 개념으로 나눠야 집합이 제 역할을 한다는 걸 이번에 처음 생각해 봤어요.<\/p>", "focus": ""}, {"id": "review", "label": "가져갈 기준", "time": "7:50 ~ 8:30", "note": "<p>정리하면 앞으로 쓸 기준은 네 가지입니다.<\/p><ul><li>상속은 필드가 아니라 행동을 보고 결정한다.<\/li><li>바뀌는 분류는 클래스로 나누지 않는다.<\/li><li>관계를 그을 때 생명 주기를 함께 정한다.<\/li><li>그리고 책 전체가 결국 추상화 연습이었다.<\/li><\/ul>", "focus": ""}, {"id": "more", "label": "더 찾아본 것", "time": "8:30 ~ 9:30", "note": "<p>읽고 나서 실제 코드에선 어떻게 하는지 궁금해서 네 가지를 찾아봤습니다.<\/p><ul><li>상속 대신 조합: 『Effective Java』 아이템 18이 바로 이 내용이었어요. 쿠폰 커피를 주문 줄이 커피와 할인을 필드로 가지는 구조로 바꾸면, <code>cost()<\/code>는 어디서 불러도 커피 가격입니다.<\/li><li>행동까지 바뀌는 분류: 상태 패턴으로 상태 객체를 바꿔 끼우고, 한 사람이 여러 역할을 맡으면 역할 객체를 붙입니다.<\/li><li>sealed: 결제 수단처럼 종류가 정해져 있으면 계층을 닫아서, 빠뜨린 경우를 컴파일러가 찾게 합니다.<\/li><li>AI에게 분류를 맡길 때: 예시만 주지 말고 &quot;환불은 이런 요청이고, 교환은 포함하지 않는다&quot;처럼 정의를 함께 줍니다. 내연과 외연이 여기서 바로 쓰였어요.<\/li><\/ul>", "focus": ""}, {"id": "talk", "label": "스터디 토론 주제", "time": "9:30 ~ 10:00", "note": "<p>마지막으로 같이 이야기해 보고 싶은 질문 두 개입니다. 각자 코드에서 등급이나 상태처럼 바뀌는 분류를 클래스로 나눠 둔 곳이 있었는지, 그리고 정사각형은 직사각형인데 왜 <code>Square extends Rectangle<\/code>은 문제가 되는지 이야기해 보면 좋겠습니다.<\/p><p>들어 주셔서 감사합니다.<\/p>", "focus": ""}];
+let step = 0;
+function presenting(){ return document.body.classList.contains('present'); }
+const slides = [...document.querySelectorAll('#stage .slide')];
+slides.forEach((s, i) => s.insertAdjacentHTML('beforeend', '<div class="s-num">' + (i+1) + ' / ' + slides.length + '</div>'));
+function fit(){
+  const st = document.getElementById('stage');
+  const nh = document.body.classList.contains('notes-on') ? Math.round(innerHeight * 0.34) : 0;
+  const aw = innerWidth - 32, ah = innerHeight - nh - 32;
+  const sc = Math.min(aw / 1600, ah / 900);
+  st.style.transform = 'scale(' + sc + ')';
+  st.style.left = ((innerWidth - 1600 * sc) / 2) + 'px';
+  st.style.top = (16 + (ah - 900 * sc) / 2) + 'px';
+}
+addEventListener('resize', () => { if (presenting()) fit(); });
+function goStep(k){
+  step = Math.max(0, Math.min(PLAN.length - 1, k));
+  slides.forEach((s, i) => s.hidden = i !== step);
+  hud();
+}
+function jumpFocus(){}
+function setPresent(on){
+  document.body.classList.toggle('present', on);
+  try{ if(on && document.documentElement.requestFullscreen && !document.fullscreenElement) document.documentElement.requestFullscreen().catch(()=>{});
+       if(!on && document.fullscreenElement) document.exitFullscreen().catch(()=>{}); }catch(e){}
+  if (on) { const k = PLAN.findIndex(x => x.id === ids[cur]); goStep(k >= 0 ? k : 0); fit(); }
+  else { setNotes(false); const i = ids.indexOf(PLAN[step].id); if (i >= 0) show(i); window.scrollTo(0,0); }
+}
+function hud(){
+  const P = PLAN[step];
+  document.getElementById('hcount').textContent = (step+1)+' / '+PLAN.length+' · '+P.label+(P.time ? ' · '+P.time : '');
+  document.getElementById('pbar').style.width=((step+1)/PLAN.length*100)+'%';
+  document.getElementById('notesBody').innerHTML = P.note;
+  document.getElementById('notesHead').textContent = (step+1)+'. '+P.label+(P.time ? '  ('+P.time+')' : '');
+}
+function setNotes(on){ document.body.classList.toggle('notes-on', on); if (presenting()) fit(); }
+document.getElementById('present').onclick = () => setPresent(true);
+document.getElementById('hexit').onclick = () => setPresent(false);
+document.getElementById('hprev').onclick = () => goStep(step-1);
+document.getElementById('hnext').onclick = () => goStep(step+1);
+document.getElementById('hnotes').onclick = () => setNotes(!document.body.classList.contains('notes-on'));
+document.addEventListener('keydown', e => {
+  if (e.target.closest('input,textarea')) return;
+  if (!presenting()) { if (e.key === 'p' || e.key === 'P') setPresent(true); return; }
+  const k = e.key;
+  if (k === 'ArrowRight' || k === 'PageDown') { e.preventDefault(); e.stopImmediatePropagation(); goStep(step+1); }
+  else if (k === 'ArrowLeft' || k === 'PageUp') { e.preventDefault(); e.stopImmediatePropagation(); goStep(step-1); }
+  else if (k === 'f' || k === 'F') jumpFocus();
+  else if (k === 'n' || k === 'N') setNotes(!document.body.classList.contains('notes-on'));
+  else if (k === 'Escape') setPresent(false);
+}, true);
+document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement && presenting()) setPresent(false); });
+let start = fromHash(); if (start < 0) start = Math.max(0, ids.indexOf(store('ebook8-page') || ''));
+pages[0].hidden = false; show(start, false);
+if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
+window.addEventListener('load', () => setTimeout(() => window.scrollTo(0, 0), 0));
+</script>
+</body>
+</html>
