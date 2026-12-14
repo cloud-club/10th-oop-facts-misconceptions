@@ -2,7 +2,7 @@
 
 > 『객체지향의 사실과 오해』 4장 학습 기록
 
-**이북으로 보기** 같은 내용을 절마다 한 쪽씩 넘겨 읽는 이북으로도 만들었다. [이북 열기](https://raw.githack.com/cloud-club/10th-oop-facts-misconceptions/main/%EC%9D%B4%EC%A0%95%EC%9D%B8/ebook/week4/index.html)를 누르면 열린다. 이북 파일은 [`ebook/week4/`](ebook/week4/)에 있다. 같은 이북을 [claude.ai 아티팩트](https://claude.ai/artifact/CZkqcxDSk5vAxMDAqBAwof)로도 볼 수 있다.
+**이북으로 보기** 같은 내용을 절마다 한 쪽씩 넘겨 읽는 이북으로도 만들었다. [이북 열기](https://raw.githack.com/cloud-club/10th-oop-facts-misconceptions/main/%EC%9D%B4%EC%A0%95%EC%9D%B8/ebook/week4/index.html)를 누르면 열린다. 이북 파일은 [`ebook/week4/`](ebook/week4/)에 있다.
 
 각 절은 요지, 본문, 보충(실제 사례와 코드), 한 줄 정리, 논의해 보기 순서로 되어 있다. 요지만 이어 읽어도 장 전체의 흐름이 잡히도록 썼다. 용어는 [`단어장.md`](단어장.md)에 모아 둔다.
 
